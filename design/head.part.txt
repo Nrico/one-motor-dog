@@ -1,0 +1,43 @@
+partdown 2
+part "Head" {
+  material "PLA"
+  color "#eef0ec"
+  // why: a solid head brings the balance point to the middle of the legs
+  made by print(walls: 4, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  param width: length = 27 in 23..28 "Head width"
+  param muzzle: length = 16 in 10..20 "Muzzle length"
+  param ear: length = 10 in 6..14 "Ear height"
+
+  // Skull, flat at the back, where it stands to print
+  sketch skull_plan on xz(-10) { outline = rect(width, 19, center: [0, 9.5], corner: 5) }
+  skull = extrude(skull_plan, 13)
+  // Sloped face, then the muzzle
+  sketch brow on xz(3) { outline = rect(width, 19, center: [0, 9.5], corner: 5) }
+  sketch bridge_line on xz(12) { outline = rect(16, 11, center: [0, 5.8], corner: 3.6) }
+  sketch nose_line on xz(12 + muzzle) { outline = rect(12.4, 8.4, center: [0, 4.8], corner: 3.2) }
+  face = loft([brow, bridge_line])
+  muzzle_body = loft([bridge_line, nose_line])
+  nose_round = fillet(edges(muzzle_body.end), 1.6)
+
+  // Pointed ears that grow from the back plane
+  sketch ear_plan on xz(-10) {
+    right = polygon([[3.6, 15], [11.6, 13], [11, 18 + ear], [9.4, 19 + ear]], corner: 0.7)
+    ears = right + mirror(right, across: y)
+  }
+  ears = extrude(ear_plan, 4.6)
+
+  // Socket for the neck's peg
+  sketch socket_plan on xy(8.6) { socket = rect(7, 6, corner: 1) }
+  socket = cut(socket_plan, depth: 8.6)
+  // Recess and slot for the visor on the sloped face
+  sketch recess_plan on yz { recess = polygon([[-6.50, 19.82], [-3.64, 16.48], [-9.34, 11.60], [-12.20, 14.94]]) }
+  recess = cut(recess_plan, depth: 17.8, both: true)
+  sketch slot_plan on yz { narrow = polygon([[-5.69, 15.25], [-2.70, 11.75], [-4.82, 9.93], [-7.81, 13.43]]) }
+  visor_slot = cut(slot_plan, depth: 9, both: true)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame visor = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(skull.start, at: [0, 0])
+}

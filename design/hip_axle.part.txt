@@ -1,0 +1,58 @@
+partdown 2
+part "Hip axle" {
+  material "PLA"
+  color "#1b8792"
+  made by print(walls: 5, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+
+  param shoulder: length = 18.2 in 17..23 "Shoulder from body's middle"
+  param inside: length = 12.2 "Half width inside"
+  param d: length = 5.1 in 4.8..5.3 "Axle diameter"
+  param play: length = 0.3 in 0.1..0.4 "Slot clearance"
+  param spring: length = 0.35 in 0.1..0.45 "Spring squeeze"
+  param strip: length = 0.75 in 0.7..1 "Strip thickness"
+  param dot_gap: length = 0 in 0..2 "Marks (0 one dot, 2 two)"
+  // Outside face of the thigh, 7.6 past the shoulder
+  let face = shoulder + 7.6
+  let low = -1.8
+  let slope = play * sqrt(2)
+
+  // Solid block that fills the notch in the body's wall; its V-shaped sides lock it in both ways
+  // why: it holds the axle over the whole block, where the old split pin only had the thin wall
+  // It's drawn as it sits: pulled in against the notch's inner faces
+  sketch block_plan on xy(low) {
+    block = polygon([[inside - 1.4, -4], [inside - slope, -4], [inside - slope, -5.1 + slope], [inside + 1.2 - slope, -6.3 + slope], [inside + 2.4 - slope, -5.1 + slope], [inside + 2.4 - slope, 5.1 - slope], [inside + 1.2 - slope, 6.3 - slope], [inside - slope, 5.1 - slope], [inside - slope, 4], [inside - 1.4, 4]])
+  }
+  // why: 0.3 short of the cover, so that a proud print can't hold the cover up
+  block = extrude(block_plan, 7.2)
+  block_lead = chamfer(edges(block.start, block.side(edge[2]) + block.side(edge[3]) + block.side(edge[5]) + block.side(edge[6])), 0.5)
+
+  // Springy strips that press on the inside of the wall and pull the block tight
+  // why: a rigid press fit would be far too tight on one printer and loose on the next
+  sketch strip_plan on xy(low) {
+    leaf = polygon([[inside - 1.4, 3], [inside - 1.4 + strip, 3], [inside - 1.4 + strip, 10.4], [inside + spring, 11], [inside + spring, 11.8], [inside - 0.4, 12.2], [inside - 1.4, 12.2]])
+    strips = leaf + mirror(leaf, across: x)
+  }
+  strips = extrude(strip_plan, 7.2)
+  // Sloped tips, so that the strips ride down over the wall
+  strip_lead = chamfer(edges(strips.start, strips.sides, near: [inside + spring, 11.4, low]) + edges(strips.start, strips.sides, near: [inside + spring, -11.4, low]), 0.7)
+
+  // Shoulder that keeps the leg clear of the body
+  sketch post_plan on xy(low) { post = polygon([[inside + 1.8, -4.9], [shoulder - 0.6, -3.6], [shoulder, -3.4], [shoulder, 3.4], [shoulder - 0.6, 3.6], [inside + 1.8, 4.9]]) }
+  post = extrude(post_plan, 6.4)
+
+  // One solid axle, with a groove for the clip
+  sketch axle_half on xy {
+    half = polygon([[inside + 0.8, 0], [inside + 0.8, d / 2], [face + 0.15, d / 2], [face + 0.15, 1.9], [face + 2.15, 1.9], [face + 2.15, d / 2], [face + 3.2, d / 2], [face + 3.8, d / 2 - 0.6], [face + 3.8, 0]])
+  }
+  axle = revolve(axle_half, axis: x)
+  // Dots on top that match the dots on the torso and the leg
+  sketch dots_plan on xy(low + 7.2) { dots = repeat(circle(d: 2), at: [[inside + 1.2, dot_gap], [inside + 1.2, -dot_gap]]) }
+  dots = cut(dots_plan, depth: 0.6)
+  // Flat underside: it prints lying down, so the layers run along the axle
+  bed_flat = cut(below: xy(low))
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame clip = place(origin: [face + 1.15, 0, 0], z: [1, 0, 0], x: [0, 0, 1])
+  frame print_bed = place(origin: [20, 0, low], z: [0, 0, -1])
+}

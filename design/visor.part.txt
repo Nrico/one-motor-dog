@@ -1,0 +1,20 @@
+partdown 2
+part "Visor" {
+  material "PLA"
+  color "#1b8792"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  param width: length = 17.2 "Visor width"
+  param squeeze: length = 8.4 in 8..8.8 "Tab width"
+
+  // Band across the face, in the head's own axes
+  sketch band_plan on yz { band = polygon([[-4.97, 17.57], [-3.93, 16.36], [-9.18, 11.87], [-10.22, 13.09], [-10.03, 14.17], [-6.07, 17.55]]) }
+  band = extrude(band_plan, width, both: true)
+  // Tab that presses into the head
+  sketch tab_plan on yz { tab = polygon([[-5.80, 15.15], [-3.33, 12.27], [-3.27, 11.66], [-4.64, 10.49], [-5.23, 10.64], [-7.70, 13.53]]) }
+  tab = extrude(tab_plan, squeeze, both: true)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(origin: [0, -8.05, 15.86], z: [0, -0.6501, 0.7599])
+}

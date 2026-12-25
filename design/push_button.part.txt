@@ -1,0 +1,21 @@
+partdown 2
+part "Push button" {
+  material "FR4" (density: 0.00185 g/mm3)
+  mass 0.8 g
+  color "#23262a"
+  bought
+  designation "Bambu Lab IA006 self-locking button switch, SH1.0"
+  // rough: only 21 x 8 x 15 overall is published; the rest is read off the photo
+  sketch board_plan on xy { board = slot(from: [0, -6.5], to: [0, 6.5], width: 8) - circle(d: 2.2, center: [0, 8.25]) - circle(d: 2.2, center: [0, -8.25]) }
+  board = extrude(board_plan, 1.2)
+  sketch body_plan on board.top { body = rect(7.6, 7.6, corner: 0.6) }
+  body = extrude(body_plan, 5.6)
+  sketch cap_plan on body.top { cap = rect(4.6, 4.6, corner: 0.8) }
+  cap = extrude(cap_plan, 5.2)
+  sketch socket_plan on xy { socket = rect(5, 4.6) }
+  socket = extrude(socket_plan, 3, down: true)
+  color body "#3a3f45"
+  color cap "#f4f4f0"
+  color socket "#efe9dc"
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

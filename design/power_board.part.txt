@@ -1,0 +1,25 @@
+partdown 2
+part "Power board" {
+  material "FR4" (density: 0.00185 g/mm3)
+  mass 3 g
+  color "#23262a"
+  bought
+  designation "Bambu Lab IA005 power distribution board"
+  // rough: 53 x 10 x 10 overall is published; socket places are scaled off the photos, to about 0.5 mm.
+  // Every socket opens toward +X. Distances run from the ear at the front end
+  sketch board_plan on xy(-0.75) { board = rect(10, 45, corner: 1) + slot(from: [0, -23.5], to: [0, 23.5], width: 6) - circle(d: 2.2, center: [0, 24]) - circle(d: 2.2, center: [0, -24]) }
+  board = extrude(board_plan, 1.5)
+  // Large battery sockets: OUT at the front, IN at the back
+  sketch big_plan on xy(0.75) { big = rect(8, 8, center: [1, 10.6 - 26.5]) + rect(8, 8, center: [1, 42.7 - 26.5]) }
+  big = extrude(big_plan, 5.8)
+  // Motor sockets CH4, CH3, CH2, CH1, front to back
+  sketch small_plan on xy(0.75) { small = repeat(rect(5, 4.3), at: [[2.5, 17.6 - 26.5], [2.5, 23.6 - 26.5], [2.5, 29.4 - 26.5], [2.5, 35.4 - 26.5]]) }
+  small = extrude(small_plan, 3.3)
+  // Five button sockets on the underside
+  sketch switch_plan on xy(-4.05) { small = repeat(rect(5, 4.3), at: [[2.5, 17.6 - 26.5], [2.5, 23.6 - 26.5], [2.5, 29.4 - 26.5], [2.5, 35.4 - 26.5], [2.5, 41.3 - 26.5]]) }
+  switches = extrude(switch_plan, 3.3)
+  color big "#efe9dc"
+  color small "#efe9dc"
+  color switches "#efe9dc"
+  frame middle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

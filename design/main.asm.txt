@@ -1,0 +1,69 @@
+partdown 2
+assembly "N20 robot dog" {
+  use torso = part("tub.part")
+  use motor = part("motor.part")
+  use shaft = part("motor_shaft.part")
+  use deck = part("deck.part")
+  use board = part("power_board.part")
+  use cells = part("battery.part", copies: 2)
+  use bridge = part("contact_bridge.part")
+  use plate_neg = part("contact_pair.part", spring: 1)
+  use plate_pos = part("contact_pair.part", spring: 0)
+  use button = part("push_button.part")
+  use cranks = part("crank.part", copies: 2)
+  // The front left and rear right legs are alike; the other two are their mirror image
+  use leg_inner = assembly("leg_inner.asm", copies: 2)
+  use leg_outer = assembly("leg_outer.asm", copies: 2)
+  use axles_long = part("hip_axle.part", shoulder: 22.8, dot_gap: 2, copies: 2)
+  use axles_short = part("hip_axle.part", shoulder: 18.2, copies: 2)
+  use clips = part("hip_clip.part", copies: 4)
+  use shell = part("cover.part")
+  use head = part("head.part")
+  use visor = part("visor.part")
+
+  // Everything rides on the motor shaft's axis, 70 above the floor
+  frame axle = place(origin: [0, 0, 70], z: [0, 0, 1], x: [1, 0, 0])
+  joint torso_place = fixed(axle, torso.base, same_way: true)
+  joint motor_seat = fixed(torso.base, motor.axle, same_way: true)
+  joint deck_seat = fixed(torso.base, deck.base, same_way: true)
+  joint board_seat = fixed(deck.board, board.middle, same_way: true)
+  joint cell_a = fixed(torso.cell_a, cells[0].middle, same_way: true)
+  joint cell_b = fixed(torso.cell_b, cells[1].middle, same_way: true)
+  joint bridge_seat = fixed(torso.bridge, bridge.foot, same_way: true)
+  joint neg_seat = fixed(torso.plate_a, plate_neg.foot, same_way: true)
+  joint pos_seat = fixed(torso.plate_b, plate_pos.foot, same_way: true)
+  joint shell_seat = fixed(torso.base, shell.base, same_way: true)
+  joint button_seat = fixed(shell.button, button.seat, same_way: true)
+  joint head_seat = fixed(shell.head, head.seat, same_way: true)
+  joint visor_seat = fixed(head.visor, visor.seat, same_way: true)
+
+  // One motor turns both cranks; their pins point opposite ways
+  joint walk = revolute(motor.turn, shaft.turn, same_way: true, at: 40.00 deg)
+  joint crank_left = fixed(shaft.left_end, cranks[0].axis_in, same_way: true)
+  joint crank_right = fixed(shaft.right_end, cranks[1].axis_in, same_way: true)
+
+  // Each leg: shin clip on the crank, knee, thigh, hip
+  joint clip_fl = revolute(cranks[0].shin_a, leg_inner[0].shin.pin, same_way: true, free: true, at: -166.14 deg)
+  close hip_fl = revolute(torso.hip_fl, leg_inner[0].thigh.hip, same_way: true)
+  joint clip_rr = revolute(cranks[1].shin_a, leg_inner[1].shin.pin, same_way: true, free: true, at: 101.22 deg)
+  close hip_rr = revolute(torso.hip_rr, leg_inner[1].thigh.hip, same_way: true)
+  joint clip_fr = revolute(cranks[1].shin_b, leg_outer[0].shin.pin, same_way: true, free: true, at: -17.59 deg)
+  close hip_fr = revolute(torso.hip_fr, leg_outer[0].thigh.hip, same_way: true)
+  joint clip_rl = revolute(cranks[0].shin_b, leg_outer[1].shin.pin, same_way: true, free: true, at: 90.28 deg)
+  close hip_rl = revolute(torso.hip_rl, leg_outer[1].thigh.hip, same_way: true)
+
+  // Hip axles drop into the torso's notches, and a clip outside keeps each leg on
+  joint axle_fr = fixed(torso.axle_fr, axles_long[0].seat, same_way: true)
+  joint axle_rl = fixed(torso.axle_rl, axles_long[1].seat, same_way: true)
+  joint axle_rr = fixed(torso.axle_rr, axles_short[0].seat, same_way: true)
+  joint axle_fl = fixed(torso.axle_fl, axles_short[1].seat, same_way: true)
+  joint clip_on_fr = fixed(axles_long[0].clip, clips[0].seat, same_way: true)
+  joint clip_on_rl = fixed(axles_long[1].clip, clips[1].seat, same_way: true)
+  joint clip_on_rr = fixed(axles_short[0].clip, clips[2].seat, same_way: true)
+  joint clip_on_fl = fixed(axles_short[1].clip, clips[3].seat, same_way: true)
+
+  // The springy strips are drawn relaxed, so they dip into the wall; so do the pads on the head's peg
+  fit grip_long = pinched(axles_long, torso, by: 0.4)
+  fit grip_head = pinched(head, shell, by: 0.12)
+  fit grip_short = pinched(axles_short, torso, by: 0.4)
+}

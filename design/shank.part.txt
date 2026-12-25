@@ -1,0 +1,52 @@
+partdown 2
+part "Shin" {
+  material "PLA"
+  color "#1b8792"
+  made by print(walls: 4, infill: 40, in_place: true, piece: "leg")
+  or made by print(process: "SLS"), material "PA12"
+
+  param arm: length = 33.6 "Crank pin to knee"
+  param shin: length = 46 "Knee to paw"
+  param bend: angle = 37.24 "Bend at the knee"
+  // why: wide paws keep the body level while only two of them stand
+  param reach: length = 20 in 12..24 "Paw width"
+  param t: length = 4.2 "Thickness"
+  param grip: length = 5.2 in 4.8..5.6 "Clip opening"
+  param play: length = 0.4 in 0.3..0.5 "Knee gap"
+  let foot = [shin * cos(bend), -shin * sin(bend)]
+
+  // Flat link on the bed: clip, slim drive arm, knee ring, tapering shin, ankle
+  sketch side_view on xy {
+    clip = circle(r: 5.15, center: [-arm, 0])
+    arm_bar = slot(from: [-arm + 3, 0], to: [0, 0], width: 6.4, end_width: 7.4)
+    ring = circle(r: 7.2)
+    shin_bar = slot(from: [0, 0], to: foot, width: 12, end_width: 7)
+    toe = circle(r: 5, center: foot)
+    outline = round(clip + arm_bar + ring + shin_bar + toe, 1.8)
+  }
+  link = extrude(side_view, t)
+
+  // The round paw stands straight up from the link, so it prints without support
+  sketch toe_plan on xy { bar = circle(r: 5, center: foot) }
+  toe_bar = extrude(toe_plan, reach)
+  toe_tip = fillet(edges(toe_bar.end, toe_bar.sides), 1)
+  // why: stops the first layer from spreading into the fit
+  link_foot = chamfer(edges(link.start, link.sides, near: [3.5, -20, 0]), 0.4)
+
+  // The C-shaped clip that snaps on the crank pin
+  sketch clip_plan on xy {
+    seat = circle(d: 6.4, center: [-arm, 0])
+    mouth = polygon([[-arm, -grip / 2], [-arm - 3.4, -grip / 2], [-arm - 6, -grip / 2 - 1.8], [-arm - 6, grip / 2 + 1.8], [-arm - 3.4, grip / 2], [-arm, grip / 2]])
+  }
+  clip_cut = cut(clip_plan)
+
+  // Double-cone bore that traps the thigh's hub, printed in place
+  sketch bore_half on xz {
+    half = polygon([[0, -1], [3.2 + play, -1], [3.2 + play, 0], [4.4 + play, t / 2], [3.2 + play, t], [3.2 + play, t + 1], [0, t + 1]])
+  }
+  knee_bore = cut(bore_half, axis: y)
+
+  frame knee = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame pin = place(origin: [-arm, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(link.bottom, at: [0, 0])
+}

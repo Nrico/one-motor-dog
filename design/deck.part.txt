@@ -1,0 +1,45 @@
+partdown 2
+part "Power deck" {
+  material "PLA"
+  color "#eef0ec"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  param board_long: length = 53 in 50..56 "Power board length"
+  param board_mid: length = 11.6 "Power board middle height"
+  param hook: length = 0.45 in 0.3..0.7 "Snap hook"
+  let z0 = 6.1
+  let z1 = 7.5
+  let bx = -4.4
+  let back = 7.6
+  let front = back - board_long - 0.2
+  let shelf = board_mid - 0.8
+
+  // Floor over the motor, which it also holds down
+  sketch plan on xy(z0) { outline = rect(24, 56.6, center: [0, -19.3], corner: 0.5) }
+  deck = extrude(plan, z1 - z0)
+  // Opening beside the board, for the motor's wires
+  sketch way_plan on xy(z1) { way = rect(5.6, 21, center: [8.2, -30.5], corner: 0.6) }
+  wire_way = cut(way_plan, depth: 5)
+  // Slots that leave thin, springy edges where the torso's ridges click over the deck
+  // why: a stiff deck would have to spread the torso's walls, far beyond what fingers can push
+  sketch edge_plan on xy(z1) { slots = rect(1.2, 20, center: [-10.4, -30]) + rect(1.2, 20, center: [-10.4, -7]) + rect(1.2, 20, center: [10.4, -7]) }
+  edge_slots = cut(edge_plan, depth: 5)
+
+  // Shelves under the board's two ends
+  sketch shelf_plan on xy(z0) { shelves = rect(8, 2.6, center: [bx, front + 1.3]) + rect(8, 1.8, center: [bx, back - 1.7]) }
+  shelves = extrude(shelf_plan, shelf - z0)
+  // Fixed lip at the front: this end of the board goes in first
+  sketch lip_section on yz(bx - 4) { lip = polygon([[front - 1.4, z0], [front, z0], [front, board_mid + 0.85], [front + 1.2, board_mid + 2.05], [front + 1.2, board_mid + 2.8], [front - 1.4, board_mid + 2.8]]) }
+  front_lip = extrude(lip_section, 8)
+  // Side stops for the board's front end; the left one stays clear of the hip axle's strips
+  sketch stop_plan on xy(z0) { stops = rect(1.4, 3.9, center: [bx + 5.95, front + 0.55]) + rect(1.4, 2.6, center: [bx - 5.95, front + 27.2]) }
+  stops = extrude(stop_plan, board_mid + 1.6 - z0)
+  // Springy hook at the back, free from the shelf so that it can bend
+  sketch hook_section on yz(bx - 4) { hook = polygon([[back + 0.1, z0], [back + 0.1, board_mid + 0.8], [back + 0.1 - hook, board_mid + 1.2], [back + 0.1 - hook, board_mid + 1.5], [back + 0.45, board_mid + 2.7], [back + 0.9, board_mid + 2.7], [back + 0.9, z0]]) }
+  back_hook = extrude(hook_section, 8)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame board = place(origin: [bx, (front + back) / 2, board_mid], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(deck.start, at: [0, 0])
+}
